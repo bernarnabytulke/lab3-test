@@ -1,0 +1,40 @@
+name: check
+
+on: [push, workflow_dispatch]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dart-lang/setup-dart@v1
+      - name: version
+        run: dart --version
+      - run: dart pub get
+      - name: dart analyze
+        run: dart analyze
+      - name: dart fix --dry-run
+        run: dart fix --dry-run
+      - name: dart format (що змінилося)
+        run: |
+          dart format .
+          git diff
+      - name: dart test
+        run: dart test --reporter expanded
+      - name: run program
+        run: dart run bin/lab3.dart
+      - name: experiment - forgotten await (runtime)
+        run: dart run experiments/forgotten_await.dart
+      - name: experiment - forgotten await (lints)
+        run: |
+          cp experiments/forgotten_await.dart lib/forgotten_await_demo.dart
+          dart analyze lib/forgotten_await_demo.dart || true
+      - name: experiment - unhandled async error
+        run: dart run experiments/unhandled_error.dart || echo "exit code $?"
+      - name: experiment - lazy generator
+        run: dart run experiments/lazy_generator.dart
+      - name: experiment - stream kinds
+        run: dart run experiments/stream_kinds.dart
+      - name: experiment - isolate global variable
+        run: dart run experiments/isolate_global.dart
